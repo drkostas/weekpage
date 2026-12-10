@@ -61,6 +61,18 @@ lat = 38.64
 lon = -9.24
 wind_from = [120, 240]
 
+# [snow]                            # in the snow season the day box shows your resorts instead of the wind
+# season = ["12-01", "03-31"]       # month-day to month-day, wrapping through the new year
+# banner = "art/snow.png"           # the banner for a week in the season, in place of the one in [art]
+#
+# [[snow.resorts]]                  # the first two are shown
+# label = "Ridge"                   # short, it is drawn in the day box
+# name = "Upper ridge"
+# lat = 40.32                       # the point the snow forecast is for, best the top of the resort
+# lon = -7.61
+# elevation = 1990                  # its height in metres
+# snowreport = "ridge"              # the resort's page name on snowreport.gr, for its forecast and report
+
 [[calendars]]
 name = "home"
 ics = ""                            # a file path or an https link to an .ics

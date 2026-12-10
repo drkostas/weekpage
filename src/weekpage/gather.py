@@ -24,4 +24,7 @@ def gather(monday: date, settings: Settings, sources) -> tuple[Week, list[str]]:
 def default_sources(settings: Settings):
     from .sources.ics import IcsSource
     from .sources.openmeteo import OpenMeteoSource
-    return [*(IcsSource(c) for c in settings.calendars if c.ics), *([OpenMeteoSource()] if settings.wind.spots else [])]
+    from .sources.snowreport import SnowreportSource
+    reported = any("snowreport" in r.extra for r in settings.snow.resorts)
+    return [*(IcsSource(c) for c in settings.calendars if c.ics), *([OpenMeteoSource()] if settings.wind.spots else []),
+            *([SnowreportSource()] if reported else [])]

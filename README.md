@@ -1,9 +1,9 @@
 # weekpage
 
 A printable weekly planner page. One A4 landscape sheet with seven day columns, hour rows, a wind
-box per day and tick boxes for the things you want to keep track of. It fills in what it already
-knows (your calendar events, the wind forecast for your spots, anything you give it) and leaves the
-rest for you to write by hand.
+box per day (a snow box in the snow season) and tick boxes for the things you want to keep track of.
+It fills in what it already knows (your calendar events, the wind forecast for your spots, the snow
+forecast and reports for your resorts, anything you give it) and leaves the rest for you to write by hand.
 
 ![An example week](docs/example.png)
 
@@ -41,8 +41,8 @@ Start from [`examples/settings.toml`](examples/settings.toml). Each part is opti
 - `[work]` shades your working hours on the weekdays you list, with a darker `core` band and
   lighter `flex` bands.
 - `[[ticks]]` are the tick boxes at the bottom of each day, each with a name, an icon and a
-  colour. The icons are `dumbbell`, `shoe`, `kite`, `mountain`, `paw`, `sun`, `cloud`, `drizzle`
-  and `rain`.
+  colour. The icons are `dumbbell`, `shoe`, `kite`, `mountain`, `paw`, `sun`, `cloud`, `drizzle`,
+  `rain` and `snow`.
 - `[walks]` adds a row of boxes per day for a repeated thing (dog walks, medicine, practice).
 - `[colours]` sets the page, the day bars, the day names and the work bands.
 - `[art]` places your own pictures: a banner at the top right and one picture with a caption at
@@ -52,6 +52,17 @@ Start from [`examples/settings.toml`](examples/settings.toml). Each part is opti
   sector of wind directions it works with, in degrees clockwise from north (`[300, 60]` wraps
   through north). On each day the spot whose sector matches the wind is the one shown. Any other
   key on a spot is kept in `spot.extra`, for a forecast source of your own to read.
+- `[snow]` turns the wind box into a snow box during the snow season. `season` is two month-day
+  dates (the default is `["12-01", "03-31"]`, which wraps through the new year). Each of
+  `[[snow.resorts]]` has a short `label` for the day box, a name, and the point its snow forecast is
+  for (`lat`, `lon` and `elevation` in metres, best the top of the resort). Any other key is kept in
+  `resort.extra` for a source to read. A day in the season shows, for each of the first two resorts,
+  the day's lowest and highest temperature, the snow forecast to fall that day and, on a day the
+  resort's own report covers, whether it is open and how many lifts run. A resort no source answered
+  for says "could not be read", and a number a source did not have is a `?`, never a 0. The legend
+  says which forecast run the numbers are from. `banner` is the picture for a week in the season (a
+  week whose Thursday is in it), in place of the one in `[art]`. With no resorts the page shows the
+  wind all year.
 - `[[calendars]]` are `.ics` files or links (Google Calendar gives one under "Secret address in
   iCal format"). Events you declined (`me` lists your addresses), cancelled events and the same
   event seen twice are left out. All-day events go into the day's notes, except titles that
@@ -92,6 +103,12 @@ day's hours are shaded from it instead of `[work]`, for a day spent in another t
   and the temperature like the included forecast, and takes a `tz` for the zone of your days and an
   optional `spot_of(date)` that names the one spot a day is read from. Keep its requests few, once a
   week per spot is enough.
+- `weekpage.sources.snowreport.SnowreportSource` reads Greek ski resorts from
+  [snowreport.gr](https://www.snowreport.gr): its snow forecast for each resort's point, and the
+  resort's own report of whether it is open. Give each resort its page name on the site as
+  `snowreport` (the part of the address before `/indexen.html`), and `gather` runs it. It asks only
+  when a day of the week is in the season. A report the site says was not updated today is not used,
+  so its days stay unknown. Keep its requests few, once a week per resort is enough.
 - `weekpage.lines.parse_line("Wed 18:00-19:00 Physio", monday)` turns one line of text into an item.
 
 ## Writing a source

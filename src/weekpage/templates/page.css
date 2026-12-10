@@ -48,6 +48,20 @@ svg.i.i-fill { fill: currentColor; stroke: none }
 .wind .sky .temp { width: auto; height: auto; border: none; background: none; margin-left: auto;
                    font: normal 2.8mm/1 "Mono"; color: #c2502b }
 .wind.kiteable { box-shadow: inset 0 0 0 0.5mm #3f8f6a }
+/* the snow box takes the wind box's place in the snow season, at the same size, so the hour rows do not move */
+.snow { margin: 1.2mm 2mm 0; height: 17mm; border-radius: 1.2mm; background: #f1f5fa; border: 0.2mm solid #d3dfeb;
+        padding: 0.6mm 1.5mm; display: flex; flex-direction: column; justify-content: space-evenly }
+.snow .resort + .resort { border-top: 0.2mm dotted #b4c5d6; padding-top: 0.5mm }
+.snow .top { display: flex; align-items: center; gap: 0.8mm; font-size: 2.3mm; line-height: 3mm }
+.snow .flake { flex: none; color: #2f6f9f; font-size: 3mm; display: flex }
+/* not .name, which is the day's name in the column above */
+.snow .where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1f4f73 }
+.snow .temp { flex: none; margin-left: auto; color: #c2502b }
+.snow .line { font-size: 2.1mm; line-height: 2.9mm; color: #2b2b2b; white-space: nowrap; overflow: hidden }
+.snow .line.unread { color: #8a8a8a }
+/* the snow line takes a row of its own under the legend, so it never reaches the banner */
+.legend { flex-wrap: wrap; row-gap: 0.5mm; max-width: 160mm }   /* the banner starts at 173.3mm */
+.legend .run { flex-basis: 100%; font-size: 2.2mm; line-height: 1; color: #6b7c8a }
 .rows { margin-top: 1.7mm; border-top: 0.25mm solid #d9d6cf }
 .row { height: var(--hour); border-bottom: 0.2mm solid #e4e1da; font-size: 2.1mm; line-height: 2.5mm; padding: 0.1mm 1mm; overflow: hidden }
 .row.core { background: var(--core) }
