@@ -41,12 +41,30 @@ class Wind:
 
 
 @dataclass
+class Snow:
+    """One resort on one day: the forecast at its top and, on a day its own report covers, whether it is open.
+    A number the source did not have is None, and the page shows it as unknown, never as zero."""
+    resort: str                     # the resort's label in the settings
+    source: str
+    new_cm: int | None = None       # the snow forecast to fall in the day, in cm
+    high: int | None = None         # the day's forecast highest and lowest temperature, in degrees Celsius
+    low: int | None = None
+    run: str | None = None          # the forecast model's run, YYYYMMDDHH in UTC
+    status: str | None = None       # the resort's own words for the day, as reported ("CLOSED FOR SKIING")
+    lifts_open: int | None = None
+    lifts_total: int | None = None
+    km_open: float | None = None    # length of runs open, and in all, in km
+    km_total: float | None = None
+
+
+@dataclass
 class Day:
     date: date
     items: list[Item] = field(default_factory=list)
     off: str | None = None          # a holiday name: no work band that day
     notes: list[str] = field(default_factory=list)
     wind: Wind | None = None
+    snow: list[Snow] = field(default_factory=list)   # one per resort that answered; a missing resort is unknown
     work: Work | None = None        # this day's own work band, for a day spent in another time zone; None uses the page's
 
 
@@ -89,6 +107,7 @@ def from_dict(d: dict) -> Week:
                 items=[Item(**i) for i in x.get("items", [])],
                 off=x.get("off"), notes=list(x.get("notes", [])),
                 wind=Wind(**x["wind"]) if x.get("wind") else None,
+                snow=[Snow(**y) for y in x.get("snow", [])],
                 work=_work(x["work"]) if x.get("work") else None) for x in d["days"]]
     return Week(date.fromisoformat(d["monday"]), days, list(d.get("notes", [])))
 

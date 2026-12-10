@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import mimetypes
+import re
 import textwrap
 from pathlib import Path
 
@@ -43,14 +44,42 @@ def _data_uri(p: Path | None) -> str | None:
     return f"data:{mime};base64,{base64.b64encode(Path(p).read_bytes()).decode()}"
 
 
+def banner(week: Week, s: Settings) -> Path | None:
+    """The season's banner for a week in the snow season, when there is one, and the page's banner otherwise."""
+    return s.snow.banner if s.snow.banner and s.snow.week_in_season(week.monday) else s.art.banner
+
+
+def known(x) -> str:
+    """A number for the page, or a question mark when the source did not have it, so unknown never reads as 0."""
+    return "?" if x is None else str(x)
+
+
+def lifts(x) -> str:
+    """A resort's report for the day in a few words: "closed", "open 5/17", or nothing when it has no report."""
+    if x.status and "closed" in x.status.lower():
+        return "closed"
+    if x.lifts_open is not None and x.lifts_total is not None:
+        return f"open {x.lifts_open}/{x.lifts_total}" if x.lifts_open else f"lifts 0/{x.lifts_total}"
+    return (x.status or "").lower()
+
+
+def snow_run(week: Week) -> str | None:
+    """The newest forecast run on the week's snow, as "10/12 06:00 UTC", or None."""
+    runs = sorted(x.run for d in week.days for x in d.snow if x.run and re.fullmatch(r"\d{10}", x.run))
+    return f"{runs[-1][6:8]}/{runs[-1][4:6]} {runs[-1][8:10]}:00 UTC" if runs else None
+
+
 def render_html(week: Week, s: Settings) -> str:
     env = Environment(loader=FileSystemLoader(TEMPLATES), autoescape=select_autoescape(["html", "j2"]))
     env.globals["note_rows"] = note_rows
+    env.globals["known"] = known
+    env.globals["lifts"] = lifts
     css = env.get_template("page.css").render(fonts=FONTS.as_uri())
     return env.get_template("page.html.j2").render(
         week=week, s=s, css=css, icons=env.get_template("icons.svg.j2").render(),
+        snow_run=snow_run(week) if any(s.snow.shows(d.date) for d in week.days) else None,
         rows=[place(d.items, s.hours) for d in week.days],
-        pics={"banner": _data_uri(s.art.banner), "left": _data_uri(s.art.left.image),
+        pics={"banner": _data_uri(banner(week, s)), "left": _data_uri(s.art.left.image),
               "right": _data_uri(s.art.right.image)})
 
 

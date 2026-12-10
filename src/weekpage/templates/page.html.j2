@@ -10,6 +10,7 @@
   {% for t in s.ticks %}<span style="color:{{ t.colour }}">{{ icon(t.icon) }} <span style="color:#2b2b2b">{{ t.name }}</span></span>{% endfor %}
   {% if s.walks.count %}<span style="color:#9a5a22">{{ icon(s.walks.icon) }} <span style="color:#2b2b2b">{{ s.walks.label | lower }}</span></span>{% endif %}
   <span><i class="sw" style="background:var(--flex)"></i><i class="sw" style="background:var(--core)"></i> work</span>
+  {% if snow_run %}<span class="run">{{ icon('snow') }} forecast {{ snow_run }}</span>{% endif %}
 </div>
 {% if pics.banner %}<img class="abs banner" src="{{ pics.banner }}">{% endif %}
 {% for r in rows[0] %}<div class="abs hours" style="top: calc(59.9mm + {{ loop.index0 }} * var(--hour) + 1.2mm)">{{ '%02d' % r.hour }}</div>{% endfor %}
@@ -17,6 +18,15 @@
 <div class="abs col" style="left: {{ 18.1 + i * 38.5 }}mm; --day: {{ s.colours.days[i] }}; --name: {{ s.colours.names[i] }}">
   <div class="bar"></div>
   <div class="head"><span class="name">{{ day.date.strftime('%A') }}</span><span class="date">{{ day.date.strftime('%d/%m') }}</span></div>
+  {% if s.snow.shows(day.date) %}
+  <div class="snow">
+    {% for r in s.snow.resorts[:2] %}{% set x = day.snow | selectattr('resort', 'equalto', r.label) | first %}
+    <div class="resort">
+      <div class="top"><span class="flake">{{ icon('snow') }}</span><span class="name">{{ r.label }}</span>{% if x and (x.low is not none or x.high is not none) %}<span class="temp">{{ known(x.low) }}/{{ known(x.high) }}&deg;</span>{% endif %}</div>
+      {% if x %}{% set state = lifts(x) %}<div class="line">new {{ known(x.new_cm) }}cm{% if state %} &middot; {{ state }}{% endif %}</div>{% else %}<div class="line unread">could not be read</div>{% endif %}
+    </div>{% endfor %}
+  </div>
+  {% else %}
   {% set w = day.wind %}
   <div class="wind{% if w and w.kiteable %} kiteable{% endif %}">
     <div class="top">
@@ -26,6 +36,7 @@
     </div>
     <div class="sky">{% for k in ['sun', 'cloud', 'drizzle', 'rain'] %}<span class="{{ k }}{% if w and w.sky == k %} on{% endif %}">{{ icon(k) }}</span>{% endfor %}{% if w and w.temp is not none %}<span class="temp">{{ w.temp }}&deg;</span>{% endif %}</div>
   </div>
+  {% endif %}
   <div class="rows">
     {% if day.off %}<div class="off">{{ day.off }}</div>{% endif %}
     {% for r in rows[i] %}<div class="row {{ '' if day.off else ((day.work or s.work).shade(day.date.weekday(), r.hour) or '') }}">
