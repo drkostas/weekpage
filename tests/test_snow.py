@@ -188,6 +188,22 @@ def test_a_failed_read_is_a_warning_and_leaves_its_part_unknown():
     assert len(warnings) == 4 and all(d.snow == [] for d in w.days)
 
 
+def test_each_reading_says_why_its_report_gave_nothing():
+    fresh, stale = OPEN_AND_CLOSED, OPEN_AND_CLOSED.replace("Today 08:15", "not today")
+    one = replace(SNOWY, snow=SnowRule(resorts=[BOWL]))
+
+    def read(page):
+        w = Week.empty(WINTER)
+        SnowreportSource(lambda r: forecast_text(WINTER), page).fill(w, one)
+        return {x.report for d in w.days for x in d.snow}
+
+    def down(slug):
+        raise OSError("no route")
+    assert read(lambda slug: fresh) == {None}
+    assert read(lambda slug: stale) == {"not updated"}
+    assert read(down) == {"not read"}
+
+
 def test_a_stale_report_is_a_warning_and_its_days_keep_the_forecast_only():
     w = Week.empty(WINTER)
     stale = OPEN_AND_CLOSED.replace("Today 08:15", "not today")
@@ -267,6 +283,21 @@ def test_only_the_first_two_resorts_fit_the_box():
     assert ">Pines<" in html and ">Third<" not in html
 
 
+def test_the_legend_says_once_when_the_lift_reports_were_stale():
+    w = Week.empty(WINTER)
+    for d in w.days:
+        d.snow = [Snow(resort=r, source="t", new_cm=0, run="2026121306", report="not updated") for r in ("Bowl", "Pines")]
+    html = render_html(w, SNOWY)
+    assert "forecast 13/12 06:00 UTC \u00b7 lift reports not updated at print" in html
+    assert html.count("not updated at print") == 1, "said once for the page, not in every box"
+    for d in w.days:
+        for x in d.snow:
+            x.report = None
+    assert "lift reports" not in render_html(w, SNOWY), "a fresh report gives no note"
+    w.days[0].snow[0].report = "not read"
+    assert "forecast 13/12 06:00 UTC \u00b7 lift reports could not be read" in render_html(w, SNOWY)
+
+
 def test_the_legend_names_the_newest_forecast_run():
     w = Week.empty(WINTER)
     w.days[0].snow = [Snow(resort="Bowl", source="t", run="2026121300")]
@@ -293,6 +324,7 @@ def test_the_snow_box_keeps_the_hour_rows_in_place_and_its_longest_lines_fit(tmp
     w = Week.empty(date(2027, 3, 29))
     w.days[0].snow = [Snow(resort=r.label, source="t", new_cm=120, high=-14, low=-22, status="OPEN", lifts_open=17,
                            lifts_total=17, run="2027032906") for r in long]
+    w.days[1].snow = [Snow(resort=r.label, source="t", report=k) for r, k in zip(long, ("not updated", "not read"))]
     html = tmp_path / "s.html"
     html.write_text(render_html(w, replace(SNOWY, snow=SnowRule(resorts=long))))
     with sync_playwright() as p:
@@ -305,11 +337,14 @@ def test_the_snow_box_keeps_the_hour_rows_in_place_and_its_longest_lines_fit(tmp
             const ln = document.querySelector('.snow .line');
             const nm = [...document.querySelectorAll('.snow .where')][1];
             const bx = document.querySelector('.snow');
-            const lg = document.querySelector('.legend').getBoundingClientRect().right;
+            const lgb = document.querySelector('.legend').getBoundingClientRect();
+            const lg = Math.max(...[...document.querySelectorAll('.legend > span')].map(e => e.getBoundingClientRect().right));
+            const col = document.querySelector('.col').getBoundingClientRect().top;
             const bn = document.querySelector('.banner');
             return [rows, ln.clientWidth, parseFloat(getComputedStyle(ln).fontSize),
                     [nm.scrollWidth, nm.clientWidth], ln.textContent,
-                    [lg, bn ? bn.getBoundingClientRect().left : 1e9], [bx.scrollHeight, bx.clientHeight]] }""")
+                    [lg, bn ? bn.getBoundingClientRect().left : 1e9, lgb.bottom, col],
+                    [bx.scrollHeight, bx.clientHeight]] }""")
         browser.close()
     assert rows[0] == rows[3], f"the snow day's rows start at {rows[0]}, the wind day's at {rows[3]}"
     mono = fitz.Font(fontfile=str(FONTS / "IBMPlexMono-Regular.ttf"))
@@ -317,4 +352,5 @@ def test_the_snow_box_keeps_the_hour_rows_in_place_and_its_longest_lines_fit(tmp
     assert mono.text_length(text, fontsize=size) <= line, f"{text!r} is cut in a {line}px line"
     assert name[0] <= name[1], f"the resort's name is cut beside the temperatures: {name}"
     assert legend[0] <= legend[1], f"the legend with the forecast run runs under the banner: {legend}"
+    assert legend[2] <= legend[3], f"the legend's snow line runs into the day columns: {legend}"
     assert box[0] <= box[1], f"the two resorts spill out of the box: {box[0]}px of content in {box[1]}px"

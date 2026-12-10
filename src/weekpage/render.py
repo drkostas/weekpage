@@ -63,6 +63,18 @@ def lifts(x) -> str:
     return (x.status or "").lower()
 
 
+REPORT_NOTES = {"not updated": "lift reports not updated at print", "not read": "lift reports could not be read"}
+
+
+def snow_line(week: Week) -> str | None:
+    """The legend's one line about the week's snow: the forecast run, and once for the whole page, that the resorts'
+    reports were not used, so a box without a lift status is read as unknown rather than as no news."""
+    states = {x.report for d in week.days for x in d.snow if x.report}
+    parts = [f"forecast {run}"] if (run := snow_run(week)) else []
+    parts += [REPORT_NOTES[k] for k in REPORT_NOTES if k in states]
+    return " \u00b7 ".join(parts) or None
+
+
 def snow_run(week: Week) -> str | None:
     """The newest forecast run on the week's snow, as "10/12 06:00 UTC", or None."""
     runs = sorted(x.run for d in week.days for x in d.snow if x.run and re.fullmatch(r"\d{10}", x.run))
@@ -77,7 +89,7 @@ def render_html(week: Week, s: Settings) -> str:
     css = env.get_template("page.css").render(fonts=FONTS.as_uri())
     return env.get_template("page.html.j2").render(
         week=week, s=s, css=css, icons=env.get_template("icons.svg.j2").render(),
-        snow_run=snow_run(week) if any(s.snow.shows(d.date) for d in week.days) else None,
+        snow_line=snow_line(week) if any(s.snow.shows(d.date) for d in week.days) else None,
         rows=[place(d.items, s.hours) for d in week.days],
         pics={"banner": _data_uri(banner(week, s)), "left": _data_uri(s.art.left.image),
               "right": _data_uri(s.art.right.image)})

@@ -59,7 +59,9 @@ svg.i.i-fill { fill: currentColor; stroke: none }
 .snow .temp { flex: none; margin-left: auto; color: #c2502b }
 .snow .line { font-size: 2.1mm; line-height: 2.9mm; color: #2b2b2b; white-space: nowrap; overflow: hidden }
 .snow .line.unread { color: #8a8a8a }
-.legend .run { font-size: 2.2mm; color: #6b7c8a }
+/* the snow line takes a row of its own under the legend, so it never reaches the banner */
+.legend { flex-wrap: wrap; row-gap: 0.5mm; max-width: 160mm }   /* the banner starts at 173.3mm */
+.legend .run { flex-basis: 100%; font-size: 2.2mm; line-height: 1; color: #6b7c8a }
 .rows { margin-top: 1.7mm; border-top: 0.25mm solid #d9d6cf }
 .row { height: var(--hour); border-bottom: 0.2mm solid #e4e1da; font-size: 2.1mm; line-height: 2.5mm; padding: 0.1mm 1mm; overflow: hidden }
 .row.core { background: var(--core) }

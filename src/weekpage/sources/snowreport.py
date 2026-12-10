@@ -26,6 +26,7 @@ from ..settings import Resort, Settings
 FORECAST = "https://forecast.snowreport.gr/en/snow/snow_data.php"
 REPORT = "https://www.snowreport.gr/{slug}/indexen.html"
 HEADERS = {"User-Agent": f"weekpage/{__version__}"}
+STALE = "it was not updated today"
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
@@ -86,7 +87,7 @@ def report(page: str, week_days: list[date]) -> tuple[dict[date, dict], str | No
     if at is None or at + 1 >= len(lines):
         return {}, "it says nothing of when it was updated"
     if lines[at + 1].lower() == "not today":
-        return {}, "it was not updated today"
+        return {}, STALE
     by_md = {(d.day, d.month): d for d in week_days}
     out = {}
     for i, x in enumerate(lines[:-1]):
@@ -124,7 +125,7 @@ class SnowreportSource:
             return []          # no day of this week is in the season: nothing to ask
         warnings = []
         for resort in settings.snow.resorts:
-            fc, run, rep = {}, None, {}
+            fc, run, rep, state = {}, None, {}, None
             try:
                 fc, run = forecast(self.fetch_forecast(resort))
             except Exception as e:
@@ -135,10 +136,12 @@ class SnowreportSource:
                     rep, why = report(self.fetch_report(slug), [d.date for d in days])
                     if why:
                         warnings.append(f"snow report {resort.label} not used: {why}")
+                        state = "not updated" if why == STALE else "not read"
                 except Exception as e:
                     warnings.append(f"snow report {resort.label} could not be read: {e}")
+                    state = "not read"
             for day in days:
                 if day.date in fc or day.date in rep:
                     day.snow.append(Snow(resort=resort.label, source=self.name, run=run if day.date in fc else None,
-                                         **fc.get(day.date, {}), **rep.get(day.date, {})))
+                                         report=state, **fc.get(day.date, {}), **rep.get(day.date, {})))
         return warnings

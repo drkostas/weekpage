@@ -55,6 +55,7 @@ class Snow:
     lifts_total: int | None = None
     km_open: float | None = None    # length of runs open, and in all, in km
     km_total: float | None = None
+    report: str | None = None       # why the resort's report gave nothing: "not updated" or "not read"
 
 
 @dataclass

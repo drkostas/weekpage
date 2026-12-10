@@ -10,7 +10,7 @@
   {% for t in s.ticks %}<span style="color:{{ t.colour }}">{{ icon(t.icon) }} <span style="color:#2b2b2b">{{ t.name }}</span></span>{% endfor %}
   {% if s.walks.count %}<span style="color:#9a5a22">{{ icon(s.walks.icon) }} <span style="color:#2b2b2b">{{ s.walks.label | lower }}</span></span>{% endif %}
   <span><i class="sw" style="background:var(--flex)"></i><i class="sw" style="background:var(--core)"></i> work</span>
-  {% if snow_run %}<span class="run">{{ icon('snow') }} forecast {{ snow_run }}</span>{% endif %}
+  {% if snow_line %}<span class="run">{{ icon('snow') }} {{ snow_line }}</span>{% endif %}
 </div>
 {% if pics.banner %}<img class="abs banner" src="{{ pics.banner }}">{% endif %}
 {% for r in rows[0] %}<div class="abs hours" style="top: calc(59.9mm + {{ loop.index0 }} * var(--hour) + 1.2mm)">{{ '%02d' % r.hour }}</div>{% endfor %}
