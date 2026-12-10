@@ -22,7 +22,7 @@
   <div class="snow">
     {% for r in s.snow.resorts[:2] %}{% set x = day.snow | selectattr('resort', 'equalto', r.label) | first %}
     <div class="resort">
-      <div class="top"><span class="flake">{{ icon('snow') }}</span><span class="name">{{ r.label }}</span>{% if x and (x.low is not none or x.high is not none) %}<span class="temp">{{ known(x.low) }}/{{ known(x.high) }}&deg;</span>{% endif %}</div>
+      <div class="top"><span class="flake">{{ icon('snow') }}</span><span class="where">{{ r.label }}</span>{% if x and (x.low is not none or x.high is not none) %}<span class="temp">{{ known(x.low) }}/{{ known(x.high) }}&deg;</span>{% endif %}</div>
       {% if x %}{% set state = lifts(x) %}<div class="line">new {{ known(x.new_cm) }}cm{% if state %} &middot; {{ state }}{% endif %}</div>{% else %}<div class="line unread">could not be read</div>{% endif %}
     </div>{% endfor %}
   </div>

@@ -289,25 +289,27 @@ def test_the_snow_box_keeps_the_hour_rows_in_place_and_its_longest_lines_fit(tmp
     import pymupdf as fitz
     from playwright.sync_api import sync_playwright
     from weekpage.render import FONTS, LOAD_FONTS
+    long = [replace(BOWL, label="Northbowl"), replace(PINES, label="Pineridge")]     # nine letters, as README says
     w = Week.empty(date(2027, 3, 29))
-    w.days[0].snow = [Snow(resort=r, source="t", new_cm=120, high=-14, low=-22, status="OPEN", lifts_open=17,
-                           lifts_total=17, run="2027032906") for r in ("Bowl", "Pines")]
+    w.days[0].snow = [Snow(resort=r.label, source="t", new_cm=120, high=-14, low=-22, status="OPEN", lifts_open=17,
+                           lifts_total=17, run="2027032906") for r in long]
     html = tmp_path / "s.html"
-    html.write_text(render_html(w, SNOWY))
+    html.write_text(render_html(w, replace(SNOWY, snow=SnowRule(resorts=long))))
     with sync_playwright() as p:
         browser = p.chromium.launch()
         page = browser.new_page()
         page.goto(html.as_uri())
         page.evaluate(LOAD_FONTS)
-        rows, line, size, name, text, legend = page.evaluate("""() => {
+        rows, line, size, name, text, legend, box = page.evaluate("""() => {
             const rows = [...document.querySelectorAll('.rows')].map(r => r.getBoundingClientRect().top);
             const ln = document.querySelector('.snow .line');
-            const nm = [...document.querySelectorAll('.snow .name')][1];
+            const nm = [...document.querySelectorAll('.snow .where')][1];
+            const bx = document.querySelector('.snow');
             const lg = document.querySelector('.legend').getBoundingClientRect().right;
             const bn = document.querySelector('.banner');
             return [rows, ln.clientWidth, parseFloat(getComputedStyle(ln).fontSize),
                     [nm.scrollWidth, nm.clientWidth], ln.textContent,
-                    [lg, bn ? bn.getBoundingClientRect().left : 1e9]] }""")
+                    [lg, bn ? bn.getBoundingClientRect().left : 1e9], [bx.scrollHeight, bx.clientHeight]] }""")
         browser.close()
     assert rows[0] == rows[3], f"the snow day's rows start at {rows[0]}, the wind day's at {rows[3]}"
     mono = fitz.Font(fontfile=str(FONTS / "IBMPlexMono-Regular.ttf"))
@@ -315,3 +317,4 @@ def test_the_snow_box_keeps_the_hour_rows_in_place_and_its_longest_lines_fit(tmp
     assert mono.text_length(text, fontsize=size) <= line, f"{text!r} is cut in a {line}px line"
     assert name[0] <= name[1], f"the resort's name is cut beside the temperatures: {name}"
     assert legend[0] <= legend[1], f"the legend with the forecast run runs under the banner: {legend}"
+    assert box[0] <= box[1], f"the two resorts spill out of the box: {box[0]}px of content in {box[1]}px"
