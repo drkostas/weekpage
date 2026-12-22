@@ -137,3 +137,15 @@ def test_a_day_can_have_its_own_work_band():
     band = lambda day: (day.count('class="row core"'), day.count('class="row flex"'))
     assert band(days[3]) == (10, 0), f"Thursday has its own band, 08 to 18 and no flex: {band(days[3])}"
     assert band(days[2]) == (6, 3), f"Wednesday keeps the page's band, 11 to 17 and 3 flex hours: {band(days[2])}"
+
+
+def test_a_caller_s_browser_prints_several_weeks_and_stays_open(tmp_path, monkeypatch):
+    from playwright import sync_api
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        monkeypatch.setattr(sync_api, "sync_playwright", lambda: pytest.fail("a second browser was started"))
+        texts = [PdfReader(render_pdf(load_week(WEEKS / f"{name}.json"), S, tmp_path / f"{name}.pdf", browser))
+                 .pages[0].extract_text() for name in ("holiday", "full_hour")]
+        assert "Public holiday" in texts[0] and "+2" in texts[1]
+        assert browser.is_connected() and browser.contexts == []
+        browser.close()
