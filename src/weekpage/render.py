@@ -95,17 +95,30 @@ def render_html(week: Week, s: Settings) -> str:
               "right": _data_uri(s.art.right.image)})
 
 
-def render_pdf(week: Week, s: Settings, out: Path) -> Path:
-    from playwright.sync_api import sync_playwright
+def render_pdf(week: Week, s: Settings, out: Path, browser=None) -> Path:
+    """Print the week to `out`, with the page it was printed from beside it as `.html`. `browser` is a Playwright
+    Chromium the caller has open, for several weeks in one browser or for a caller that starts and ends browsers its own
+    way. It is left open. Without one, a browser is started for this print."""
     out = Path(out).resolve()          # Chromium opens the page by a file:// address, which must be absolute
     html = out.with_suffix(".html")
     html.write_text(render_html(week, s))
+    if browser is not None:
+        _print(browser, html, out)
+        return out
+    from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page()
+        _print(browser, html, out)
+        browser.close()
+    return out
+
+
+def _print(browser, html: Path, out: Path) -> None:
+    page = browser.new_page()
+    try:
         page.goto(html.as_uri())
         page.evaluate(LOAD_FONTS)
         page.pdf(path=str(out), width="297mm", height="210mm", print_background=True,
                  margin={"top": "0", "right": "0", "bottom": "0", "left": "0"}, prefer_css_page_size=True)
-        browser.close()
-    return out
+    finally:
+        page.close()
